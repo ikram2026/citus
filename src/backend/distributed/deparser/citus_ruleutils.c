@@ -1475,7 +1475,22 @@ contain_nextval_expression_walker(Node *node, void *context)
 			return true;
 		}
 	}
-	return expression_tree_walker(node, contain_nextval_expression_walker, context);
+
+	/* raw parse tree case for defaults parsed as FuncCall(nextval) */
+	if (IsA(node, FuncCall))
+	{
+		FuncCall *funcCall = (FuncCall *) node;
+		Node *lastFunctionNameNode = llast(funcCall->funcname);
+
+		if (lastFunctionNameNode != NULL && IsA(lastFunctionNameNode, String) &&
+			strcmp(strVal(lastFunctionNameNode), "nextval") == 0)
+		{
+			return true;
+		}
+	}
+
+	return raw_expression_tree_walker(node, contain_nextval_expression_walker,
+									  context);
 }
 
 
